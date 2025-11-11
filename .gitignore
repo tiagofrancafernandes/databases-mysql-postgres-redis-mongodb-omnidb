@@ -1,6 +1,6 @@
 .env
 *mysql_data*
 *.log*
-_dev
+# _dev
 docker-compose.yml
-utils/start-basic-dbs.sh
+# utils/start-basic-dbs.sh
