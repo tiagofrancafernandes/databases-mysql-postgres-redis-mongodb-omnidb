@@ -1,7 +1,9 @@
 #!/bin/bash
 
-CURRENT_DIR=$(dirname $(readlink -f "$0"))
+CURRENT_DIR=$(dirname $(readlink -f $0))
 UTILS_DIR="${CURRENT_DIR}/../utils"
+
+DOCKER_BASE_DIR=$(realpath "${CURRENT_DIR}/..")
 
 source "${UTILS_DIR}/.common-VARS.sh"
 source "${UTILS_DIR}/.common-functions.sh"
@@ -47,17 +49,19 @@ esac
 
 echo "DEV_DB_VERBOSE_MODE $DEV_DB_VERBOSE_MODE"
 echo "VERBOSE_MODE $VERBOSE_MODE"
-echo "PROJECT_DIR $PROJECT_DIR"
+echo "DOCKER_BASE_DIR $DOCKER_BASE_DIR"
 
 if [[ $VERBOSE_MODE -ne 0 ]]; then
     set -x
 fi
 
-if [ ! -d ${PROJECT_DIR} ]; then
+if [ -d "${DOCKER_BASE_DIR}" ]; then
+  echo "DOCKER_BASE_DIR: '${DOCKER_BASE_DIR}'"
+else
     ___verbose_message "Error!"
-    ___verbose_message "env 'PROJECT_DIR' is not a valid directory"
+    ___verbose_message "env 'DOCKER_BASE_DIR' is not a valid directory"
     ___verbose_message ""
-    exit 4
+    exit 44
 fi
 
 WHICH_BIN=$(which docker-compose)
@@ -79,33 +83,27 @@ if [ -z $DOCKER_COMPOSE_BIN ]; then
     Error!
     env 'DOCKER_COMPOSE_BIN' is not set or docker-compose is not installed
     "
-    exit 4
+    exit 14
 else
     if [ -f $DOCKER_COMPOSE_BIN ]; then
-        if [ -d $PROJECT_DIR ]; then
-            cd "${PROJECT_DIR}"
+            cd "${DOCKER_BASE_DIR}"
 
-            if [ -f "${CURRENT_DIR}/../docker-compose.yml" ]; then
-                ${DOCKER_COMPOSE_BIN} up -d ${SERVICES_TO_START} $@
-
-                if [ $? -ne 0 ]; then
-                    ___verbose_message "
-                    [!] Erro ao iniciar o banco(s) de dados
-                    "
-                fi
-            else
+            if [ ! -f "${DOCKER_BASE_DIR}/docker-compose.yml" ]; then
                 ___verbose_message "
                 Error!
-                File '${CURRENT_DIR}/../docker-compose.yml' not found
+                File '${DOCKER_BASE_DIR}/docker-compose.{yml,yaml}' not found
                 "
-                exit 4
+                ls -lah
+                exit 27
             fi
-        else
-            ___verbose_message "
-            Error!
-            env 'PROJECT_DIR' is not a valid directory
-            "
-            exit 4
-        fi
+
+            ${DOCKER_COMPOSE_BIN} up -d ${SERVICES_TO_START} $@
+
+            if [ $? -ne 0 ]; then
+                ___verbose_message "
+                [!] Erro ao iniciar o banco(s) de dados
+                "
+                exit 35
+            fi
     fi
 fi

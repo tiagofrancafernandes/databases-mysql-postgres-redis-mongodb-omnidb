@@ -6,7 +6,12 @@ services:
     # image: postgis/postgis:15-alpine
     # image: postgis/postgis:14-3.3-alpine
     # image: postgis/postgis:latest
+    # image: postgres:16
     image: postgis/postgis:14-3.3-alpine
+    command:
+      - postgres
+      - -c
+      - max_locks_per_transaction=256
     environment:
       - POSTGRES_USER=${POSTGRES_USER:-postgres}
       - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:-postgres}
@@ -105,6 +110,8 @@ services:
   mailpit:
     image: axllent/mailpit
     restart: always
+    environment:
+      MP_SMTP_DISABLE_RDNS: "true" ## desabilita a verificação de DNS reverso
     ports:
       - "${MAILPIT_SMTP_PORT:-1025}:1025" ## SMTP Port
       - "${MAILPIT_WEB_UI_PORT:-8025}:8025" ## Web UI PORT
